@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TruthLens — Fake News Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+</head>
+<body>
+
+<nav>
+  <div class="nav-left">
+    <span class="logo">⊙ TruthLens</span>
+  </div>
+  <div class="nav-links">
+    <a href="#analyzer">Home</a>
+    <a href="#analyzer">Analyzer</a>
+    <a href="#how-it-works">How It Works</a>
+    <a href="#features">Features</a>
+    <a href="#history">History</a>
+    <a href="#about">About</a>
+  </div>
+  <div class="nav-right">
+    <span class="user-email" id="userEmail"></span>
+    <button onclick="doLogout()" class="btn-logout">⇥ Logout</button>
+  </div>
+  <div class="nav-stat-badge">
+  <span id="navTotalChecks">0</span> analyses done
+</div>
+</nav>
+
+<!-- ANALYZER -->
+<section id="analyzer">
+  <h1>Detect Fake News & Spam</h1>
+  <p class="subtitle">Powered by Machine Learning, Wikipedia Verification, and Groq AI</p>
+
+  <div class="stats-bar">
+    <div class="stat">
+      <span class="stat-number">99.3%</span>
+      <span class="stat-label">ML Accuracy</span>
+    </div>
+    <div class="stat">
+      <span class="stat-number">Live</span>
+      <span class="stat-label">Wikipedia Verified</span>
+    </div>
+    <div class="stat">
+      <span class="stat-number">Groq</span>
+      <span class="stat-label">AI Powered</span>
+    </div>
+    <div class="stat">
+      <span class="stat-number">3</span>
+      <span class="stat-label">Detection Layers</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" data-mode="news">Fake News Detection</button>
+      <button class="tab" data-mode="spam">Spam Detection</button>
+    </div>
+
+    <div class="chart-card" style="margin-top:20px">
+      <h3 style="color:#c0c0dd;font-size:16px;margin-bottom:16px">
+        Recent Analysis Confidence Trend
+      </h3>
+      <canvas id="historyChart" height="80"></canvas>
+    </div>
+
+    <div class="keyboard-hints">
+  <span class="kb-hint">Ctrl+Enter — Analyze</span>
+  <span class="kb-hint">Ctrl+Shift+S — Sample</span>
+  <span class="kb-hint">Ctrl+Shift+C — Clear</span>
+</div>
+
+    <div class="input-area">
+      <textarea id="inputText"
+        placeholder="Paste your news article, headline, or SMS message here..."
+        maxlength="5000"></textarea>
+      <div class="char-count"><span id="charCount">0</span>/5000</div>
+      <div id="textStats"
+     style="display:none;gap:16px;flex-wrap:wrap;
+            margin-top:6px;padding:8px 0">
+</div>
+    </div>
+
+    <div id="liveIndicators" style="display:none;margin-bottom:12px"></div>
+
+    <div id="highlightBox"
+         style="display:none;background:#16172b;border:1px solid #44446a;
+                border-radius:8px;padding:16px;margin-bottom:12px;
+                font-size:14px;color:#c0c0dd;line-height:1.7;
+                max-height:120px;overflow-y:auto">
+      <div class="url-section">
+        <div class="url-input-wrap">
+          <input type="url" id="urlInput"
+                 placeholder="Or paste a news article URL here — https://..."
+                 style="flex:1;background:#16172b;border:1px solid #44446a;
+                        border-radius:8px;color:#e8e8f0;padding:10px 16px;
+                        font-size:14px;outline:none">
+          <button onclick="analyzeURL()" class="btn-secondary"
+                  id="urlBtn" style="white-space:nowrap">
+            Fetch & Analyze URL
+          </button>
+        </div>
+        <div id="urlArticleInfo" style="display:none" class="url-article-card">
+          <div id="urlTitle" style="font-size:15px;color:#e8e8f0;font-weight:600;margin-bottom:6px"></div>
+          <div id="urlMeta" style="font-size:12px;color:#9090b0"></div>
+        </div>
+      </div>
+      <div class="url-divider">
+        <span>or paste text manually below</span>
+      </div>
+    </div>
+
+    <div class="options">
+      <label class="option-label">
+        <input type="checkbox" id="wikiCheck" checked>
+        Wikipedia verification
+      </label>
+      <label class="option-label">
+        <input type="checkbox" id="aiCheck" checked>
+        AI explanation
+      </label>
+      <label class="option-label">
+        <input type="checkbox" id="detailCheck" checked>
+        Detailed Analysis
+      </label>
+    </div>
+
+    <div class="button-row">
+      <button onclick="analyze()" class="btn-primary" id="analyzeBtn">Analyze Text</button>
+      <button onclick="trySample()" class="btn-secondary">Try Sample</button>
+      <button onclick="clearAll()" class="btn-ghost">Clear</button>
+      <button onclick="toggleTheme()" id="themeBtn"
+        class="btn-ghost" style="padding:6px 12px;font-size:18px">🌙</button>
+    </div>
+
+    <div class="hint-row">
+      <span class="hint">ML Model — best for news articles and social media posts</span>
+      <span class="hint">Wikipedia — best for historical facts and named people</span>
+      <span class="hint">Combined — always use this for most accurate result</span>
+    </div>
+  </div>
+</section>
+
+<!-- BATCH ANALYZER -->
+<section id="batch-analyzer" style="max-width:860px;margin:40px auto;padding:0 24px">
+  <div class="section-header">
+    <h2>Batch Analyzer</h2>
+    <span style="font-size:13px;color:#9090b0">Analyze up to 10 headlines at once</span>
+  </div>
+  <div class="card">
+    <textarea id="batchInput"
+              placeholder="Enter one headline per line:&#10;NASA faked moon landing&#10;Reuters: Fed holds interest rates&#10;FREE iPhone winner click now"
+              style="height:140px;width:100%;background:#16172b;border:1px solid #44446a;
+                     border-radius:10px;color:#e8e8f0;padding:16px;font-size:14px;
+                     font-family:inherit;resize:vertical;outline:none">
+    </textarea>
+    <button onclick="analyzeBatch()" class="btn-primary" id="batchBtn" style="margin-top:12px">
+      Analyze All Headlines
+    </button>
+    <div id="batchResults" style="margin-top:16px"></div>
+  </div>
+</section>
+
+<!-- RESULT -->
+<div id="resultContainer" class="hidden">
+  <div class="result-card">
+    <div style="display:flex;align-items:flex-start;gap:24px;flex-wrap:wrap">
+      <div style="flex:1">
+        <div id="verdict-badge"></div>
+        <div id="confidence-bar"></div>
+      </div>
+      <div style="text-align:center">
+        <canvas id="gaugeCanvas" width="240" height="130"></canvas>
+      </div>
+    </div>
+
+    <div class="result-tabs">
+      <button onclick="showResultTab('overview')" class="result-tab active" id="tab-overview">Overview</button>
+      <button onclick="showResultTab('ml')" class="result-tab" id="tab-ml">ML Analysis</button>
+      <button onclick="showResultTab('wiki')" class="result-tab" id="tab-wiki">Wikipedia</button>
+      <button onclick="showResultTab('ai')" class="result-tab" id="tab-ai">AI Report</button>
+    </div>
+
+    <div id="panel-overview" class="tab-panel"><div id="result-content"></div></div>
+    <div id="panel-ml" class="tab-panel hidden"><div id="ml-content"></div></div>
+    <div id="panel-wiki" class="tab-panel hidden"><div id="wiki-content"></div></div>
+    <div id="panel-ai" class="tab-panel hidden"><div id="ai-content"></div></div>
+
+    <div class="action-row">
+  <button onclick="downloadReport()"
+          class="btn-secondary" id="pdfBtn">
+    Download Report
+  </button>
+  <button onclick="sendEmailReport()"
+          class="btn-email" id="emailBtn">
+    📧 Email Report
+  </button>
+  <button onclick="copyResult()"
+          class="btn-ghost" id="copyBtn">
+    📋 Copy Result
+  </button>
+  <button onclick="shareWhatsApp()"
+          class="btn-whatsapp">
+    Share on WhatsApp
+  </button>
+  <button onclick="analyzeAnother()"
+          class="btn-ghost">
+    Analyze Another
+  </button>
+  <button onclick="window.print()"
+        class="btn-ghost">
+  🖨 Print Report
+</button>
+</div>
+
+<!-- HOW IT WORKS -->
+<section id="how-it-works">
+  <h2>How It Works</h2>
+  <p class="section-sub">TruthLens uses three independent AI layers working together</p>
+  <div class="steps-grid">
+    <div class="step-card">
+      <div class="step-num">Step 1 — ML Layer</div>
+      <h3>Machine Learning</h3>
+      <p>TF-IDF vectorization extracts 10,000 linguistic features. Logistic Regression classifies with 99.3% accuracy in under 5ms on CPU — no GPU required.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">Step 2 — Wikipedia</div>
+      <h3>Fact Verification</h3>
+      <p>Named entities are extracted and searched on Wikipedia. Cosine similarity above 0.15 confirms factual alignment with encyclopaedic knowledge.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">Step 3 — Groq AI</div>
+      <h3>AI Explanation</h3>
+      <p>LLaMA 3.3-70B generates a human-readable explanation identifying sensationalism, lack of sourcing, and emotional manipulation in the content.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">Step 4 — Fusion</div>
+      <h3>Smart Combination</h3>
+      <p>Confidence-weighted fusion logic merges all three layers. When layers disagree, both explanations are surfaced for informed user judgment.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">Step 5 — Verdict</div>
+      <h3>Final Decision</h3>
+      <p>A final FAKE/REAL verdict is produced with a calibrated confidence percentage, Wikipedia evidence, and a complete AI-generated explanation.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">Step 6 — Report</div>
+      <h3>Report Export</h3>
+      <p>Download a complete analysis report with verdict, confidence score, Wikipedia evidence, AI explanation, and recommendations.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <h2>Key Features</h2>
+  <div class="features-grid">
+    <div class="feature-item">
+      <div class="feature-icon">🤖</div>
+      <div>
+        <h4>Multi-Layer Detection</h4>
+        <p>Three independent complementary mechanisms — ML, Wikipedia, and LLM — working in parallel for maximum accuracy.</p>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">⚡</div>
+      <div>
+        <h4>Real-Time Analysis</h4>
+        <p>ML inference completes in under 5ms. Full three-layer analysis in under 1.1 seconds. No GPU required.</p>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">📖</div>
+      <div>
+        <h4>Wikipedia Verification</h4>
+        <p>Live fact-checking against Wikipedia using cosine similarity scoring in real time.</p>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">💡</div>
+      <div>
+        <h4>AI Explainability</h4>
+        <p>Groq LLaMA 3.3-70B explains WHY content is fake or real — resolving the black-box problem.</p>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">📊</div>
+      <div>
+        <h4>Spam Detection</h4>
+        <p>98.5% accuracy spam detection on SMS and messages using class-balanced Logistic Regression.</p>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">📄</div>
+      <div>
+        <h4>Report Download</h4>
+        <p>Download comprehensive analysis reports with verdict, evidence, and recommendations.</p>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">🔒</div>
+      <div>
+        <h4>GDPR Compliant</h4>
+        <p>All user data can be deleted on demand. No personal data stored beyond authentication.</p>
+      </div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">📱</div>
+      <div>
+        <h4>Mobile Responsive</h4>
+        <p>Fully responsive design accessible on web and mobile with clean, interpretable output.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATISTICS -->
+<section id="stats-dashboard">
+  <div class="stats-section-header">
+    <h2>Usage Statistics</h2>
+    <button onclick="loadStats()" class="btn-ghost">Refresh</button>
+  </div>
+  <div class="stats-dashboard-grid">
+    <div class="stat-dash-card">
+      <span class="stat-dash-number" id="totalChecks">—</span>
+      <span class="stat-dash-label">Total Checks</span>
+    </div>
+    <div class="stat-dash-card">
+      <span class="stat-dash-number red" id="fakeDetected">—</span>
+      <span class="stat-dash-label">Fake Detected</span>
+    </div>
+    <div class="stat-dash-card">
+      <span class="stat-dash-number orange" id="spamDetected">—</span>
+      <span class="stat-dash-label">Spam Detected</span>
+    </div>
+    <div class="stat-dash-card">
+      <span class="stat-dash-number green" id="realDetected">—</span>
+      <span class="stat-dash-label">Real News</span>
+    </div>
+  </div>
+  <div class="chart-card">
+  <h3 style="color:#1a2e1a;font-size:16px;margin-bottom:16px">
+    Detection Distribution
+  </h3>
+  <div class="chart-small-wrap">
+    <canvas id="statsChart"></canvas>
+  </div>
+</div>
+  </div>
+</section>
+
+<!-- HISTORY -->
+<section id="history">
+  <div class="section-header">
+    <h2>Recent Searches</h2>
+    <div style="display:flex;gap:8px">
+      <button onclick="loadHistory()" class="btn-ghost">Refresh</button>
+      <button onclick="deleteAllData()" class="btn-delete">Delete My Data</button>
+    </div>
+  </div>
+  <div id="history-list">
+    <p class="empty-state">No searches yet. Analyze some text above.</p>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <h2>About TruthLens</h2>
+  <div class="about-grid">
+    <div class="about-card">
+      <h4>The Project</h4>
+      <p>TruthLens is a multi-layer AI-powered fake news and spam detection system integrating Machine Learning, Wikipedia cross-verification, and Groq LLaMA-3.3-70B for reliable misinformation detection.</p>
+    </div>
+    <div class="about-card">
+      <h4>Technology Stack</h4>
+      <p>Python · Flask · Scikit-learn · TF-IDF · Logistic Regression · Wikipedia API · Groq Cloud · LLaMA 3.3-70B · SQLite · HTML · CSS · JavaScript</p>
+    </div>
+  </div>
+</section>
+
+<!-- GDPR MODAL -->
+<div id="gdprModal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <h3>Delete Your Data</h3>
+    <p>This will permanently delete all your search history and analysis data. This action cannot be undone.</p>
+    <div class="modal-actions">
+      <button onclick="confirmDelete()" class="btn-primary" style="background:#ff4757;border-color:#ff4757">
+        Yes, Delete All My Data
+      </button>
+      <button onclick="closeGDPR()" class="btn-ghost">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

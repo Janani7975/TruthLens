@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TruthLens — Login</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-body">
+
+  <div class="auth-wrapper">
+    <div class="auth-card">
+
+      <div class="auth-logo">
+        <div class="logo-icon">⊙</div>
+        <span class="logo-text">TruthLens</span>
+      </div>
+
+      <h2 class="auth-title">Welcome Back</h2>
+      <p class="auth-subtitle">Sign in to detect fake news and spam</p>
+
+      <div id="auth-error" class="auth-error hidden"></div>
+      <div id="auth-success" class="auth-success hidden"></div>
+
+      <!-- LOGIN FORM -->
+      <div id="login-form">
+        <div class="form-group">
+          <label>✉ Email</label>
+          <input type="email" id="login-email"
+                 placeholder="demo@truthlens.com">
+        </div>
+        <div class="form-group">
+          <label>🔒 Password</label>
+          <div class="pass-wrap">
+            <input type="password" id="login-pass"
+                   placeholder="••••••••">
+            <button onclick="togglePass('login-pass')"
+                    class="eye-btn" type="button">👁</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="check-label">
+            <input type="checkbox" id="remember"> Remember me
+          </label>
+          <a href="#" class="link">Forgot password?</a>
+        </div>
+        <button onclick="doLogin()" class="btn-primary full" type="button">
+          → Sign In
+        </button>
+        <div class="divider">Quick Demo Login:</div>
+        <button onclick="demoLogin()" class="btn-demo full" type="button">
+          ⚡ Use Demo Account
+        </button>
+        <p class="switch-text">
+          Don't have an account?
+          <a href="#" onclick="showRegister()">Sign up</a>
+        </p>
+        <div class="demo-hint">
+          ⓘ Demo: demo@truthlens.com / demo123
+        </div>
+      </div>
+
+      <!-- REGISTER FORM -->
+      <div id="register-form" class="hidden">
+        <h3 style="color:#fff;margin-bottom:16px;font-size:18px">
+          Create Account
+        </h3>
+        <div class="form-group">
+          <label>✉ Email</label>
+          <input type="email" id="reg-email"
+                 placeholder="your@email.com">
+        </div>
+        <div class="form-group">
+          <label>🔒 Password</label>
+          <div class="pass-wrap">
+            <input type="password" id="reg-pass"
+                   placeholder="Minimum 6 characters">
+            <button onclick="togglePass('reg-pass')"
+                    class="eye-btn" type="button">👁</button>
+          </div>
+        </div>
+        <button onclick="doRegister()" class="btn-primary full" type="button">
+          Create Account
+        </button>
+        <p class="switch-text">
+          Already have an account?
+          <a href="#" onclick="showLogin()">Sign in</a>
+        </p>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    function showError(msg) {
+      const el = document.getElementById('auth-error');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      document.getElementById('auth-success').classList.add('hidden');
+    }
+
+    function showSuccess(msg) {
+      const el = document.getElementById('auth-success');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      document.getElementById('auth-error').classList.add('hidden');
+    }
+
+    function togglePass(id) {
+      const el = document.getElementById(id);
+      el.type = el.type === 'password' ? 'text' : 'password';
+    }
+
+    function showRegister() {
+      document.getElementById('login-form').classList.add('hidden');
+      document.getElementById('register-form').classList.remove('hidden');
+      document.getElementById('auth-error').classList.add('hidden');
+      document.getElementById('auth-success').classList.add('hidden');
+    }
+
+    function showLogin() {
+      document.getElementById('register-form').classList.add('hidden');
+      document.getElementById('login-form').classList.remove('hidden');
+      document.getElementById('auth-error').classList.add('hidden');
+      document.getElementById('auth-success').classList.add('hidden');
+    }
+
+    async function doLogin() {
+      const email = document.getElementById('login-email').value.trim();
+      const pass  = document.getElementById('login-pass').value;
+      if (!email || !pass) {
+        showError('Please enter your email and password.');
+        return;
+      }
+      try {
+        const res  = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email, password: pass })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          window.location.href = '/';
+        } else {
+          showError(data.error || 'Login failed. Please try again.');
+        }
+      } catch (err) {
+        showError('Connection error. Make sure the server is running.');
+      }
+    }
+
+    async function demoLogin() {
+      try {
+        const res  = await fetch('/api/auth/demo', { method: 'POST' });
+        const data = await res.json();
+        if (res.ok) {
+          window.location.href = '/';
+        } else {
+          showError('Demo login failed. Please try again.');
+        }
+      } catch (err) {
+        showError('Connection error.');
+      }
+    }
+
+    async function doRegister() {
+      const email = document.getElementById('reg-email').value.trim();
+      const pass  = document.getElementById('reg-pass').value;
+      if (!email || !pass) {
+        showError('Please fill in all fields.');
+        return;
+      }
+      if (pass.length < 6) {
+        showError('Password must be at least 6 characters.');
+        return;
+      }
+      try {
+        const res  = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email, password: pass })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showSuccess('Account created! You can now sign in.');
+          showLogin();
+          document.getElementById('login-email').value = email;
+        } else {
+          showError(data.error || 'Registration failed.');
+        }
+      } catch (err) {
+        showError('Connection error.');
+      }
+    }
+
+    // Enter key support
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      const regForm = document.getElementById('register-form');
+      if (!regForm.classList.contains('hidden')) {
+        doRegister();
+      } else {
+        doLogin();
+      }
+    });
+  </script>
+</body>
+</html>

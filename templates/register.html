@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TruthLens — Register</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <nav><span class="logo">TruthLens</span></nav>
+
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <span class="logo-icon">◎</span>
+        <h2>TruthLens</h2>
+      </div>
+      <h3>Create Account</h3>
+      <p class="auth-subtitle">Join TruthLens to start detecting fake news</p>
+
+      <div id="auth-error" class="error-msg hidden"></div>
+      <div id="auth-success" class="success-msg hidden"></div>
+
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="regEmail" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="regPassword" placeholder="Min 6 characters">
+      </div>
+      <div class="form-group">
+        <label>Confirm Password</label>
+        <input type="password" id="regConfirm" placeholder="Repeat password">
+      </div>
+
+      <button onclick="doRegister()" class="btn-primary full-width">
+        Create Account
+      </button>
+
+      <p class="auth-link">
+        Already have an account? <a href="/login">Sign in</a>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    async function doRegister() {
+      const email   = document.getElementById('regEmail').value.trim();
+      const pass    = document.getElementById('regPassword').value;
+      const confirm = document.getElementById('regConfirm').value;
+
+      if (!email || !pass) { showError('All fields are required.'); return; }
+      if (pass !== confirm) { showError('Passwords do not match.'); return; }
+      if (pass.length < 6) { showError('Password must be at least 6 characters.'); return; }
+
+      try {
+        const res  = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password: pass })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          document.getElementById('auth-success').textContent =
+            'Account created! Redirecting to login...';
+          document.getElementById('auth-success').classList.remove('hidden');
+          setTimeout(() => window.location.href = '/login', 1500);
+        } else {
+          showError(data.error || 'Registration failed');
+        }
+      } catch (err) {
+        showError('Server error.');
+      }
+    }
+
+    function showError(msg) {
+      const d = document.getElementById('auth-error');
+      d.textContent = msg;
+      d.classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
